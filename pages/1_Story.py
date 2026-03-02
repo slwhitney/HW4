@@ -7,6 +7,7 @@ from charts.charts import (
     chart_context_seasonality,
     chart_surprise_extremes,
     chart_explain_precip_vs_temp,
+    static_monthly_avg_max_temp,
 )
 
 st.set_page_config(page_title="Story", layout="wide")
@@ -38,3 +39,9 @@ st.header("4) Precipitation vs temperature")
 st.write("We wish to test a plausible explanation: are the warmest days also the driest (or not)?")
 st.altair_chart(chart_explain_precip_vs_temp(df), use_container_width=True)
 st.caption("Takeaway: The relationship is noisy — precipitation alone does not explain extreme heat, motivating more fine-grained exploration.")
+
+st.header("Seasonal context (new chart)")
+st.write("Avg monthly max temp shows Seattle's seasonal swings across the year")
+st.altair_chart(static_monthly_avg_max_temp(df), use_container_width=True)
+st.caption("takeaway: Summer months peak in avg temperature, while the winter months are much cooler.")
+

@@ -34,6 +34,82 @@ def chart_context_seasonality(df: pd.DataFrame) -> alt.Chart:
         .properties(height=320)
     )
 
+def static_monthly_avg_max_temp(df: pd.DataFrame) -> alt.Chart:
+    """
+    Static chart: Average monthly max temperature (bar).
+    Expects df with columns: date (datetime), temp_max (numeric).
+    """
+    d = df.copy()
+
+    d["date"] = pd.to_datetime(d["date"])
+
+    monthly = (
+        d.assign(month=d["date"].dt.to_period("M").dt.to_timestamp())
+         .groupby("month", as_index=False)
+         .agg(avg_temp_max=("temp_max", "mean"))
+    )
+
+    chart = (
+        alt.Chart(monthly)
+        .mark_bar()
+        .encode(
+            x=alt.X("month:T", title="Month"),
+            y=alt.Y("avg_temp_max:Q", title="Avg max temperature (°C)"),
+            tooltip=[
+                alt.Tooltip("month:T", title="Month"),
+                alt.Tooltip("avg_temp_max:Q", title="Avg max temp (°C)", format=".1f"),
+            ],
+        )
+        .properties(title="Average monthly max temperature in Seattle")
+    )
+    return chart
+
+
+def interactive_brush_precip_filters_scatter(df: pd.DataFrame) -> alt.Chart:
+    """
+    Interactive chart: Brush a time window on precipitation; filters a scatterplot.
+    Expects df with columns: date (datetime), precipitation, temp_max, temp_min, weather (optional).
+    """
+    d = df.copy()
+    d["date"] = pd.to_datetime(d["date"])
+
+    brush = alt.selection_interval(encodings=["x"], name="date_brush")
+
+    precip_ts = (
+        alt.Chart(d)
+        .mark_area()
+        .encode(
+            x=alt.X("date:T", title="Date"),
+            y=alt.Y("precipitation:Q", title="Precipitation (in)"),
+            tooltip=[
+                alt.Tooltip("date:T", title="Date"),
+                alt.Tooltip("precipitation:Q", title="Precip (in)", format=".2f"),
+            ],
+        )
+        .add_params(brush)
+        .properties(height=140, title="Brush a date range to filter the scatterplot")
+    )
+
+    scatter = (
+        alt.Chart(d)
+        .mark_circle(size=60, opacity=0.5)
+        .encode(
+            x=alt.X("temp_max:Q", title="Max temperature (°C)"),
+            y=alt.Y("precipitation:Q", title="Precipitation (in)"),
+            tooltip=[
+                alt.Tooltip("date:T", title="Date"),
+                alt.Tooltip("temp_max:Q", title="Max temp (°C)", format=".1f"),
+                alt.Tooltip("temp_min:Q", title="Min temp (°C)", format=".1f"),
+                alt.Tooltip("precipitation:Q", title="Precip (in)", format=".2f"),
+            ],
+        )
+        .transform_filter(brush)
+        .properties(height=260, title="Temperature vs precipitation (filtered)")
+        .interactive()  # lets you pan/zoom the scatter too
+    )
+
+    return alt.vconcat(precip_ts, scatter)
+
 def chart_surprise_extremes(df: pd.DataFrame) -> alt.Chart:
     q = float(df["temp_max"].quantile(0.99))
     df2 = df.copy()
